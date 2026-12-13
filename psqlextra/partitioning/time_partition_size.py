@@ -88,13 +88,13 @@ class PostgresTimePartitionSize:
 
     def start(self, dt: datetime) -> datetime:
         if self.unit == PostgresTimePartitionUnit.YEARS:
-            return self._ensure_datetime(dt.replace(month=1, day=1))
+            return self._start_of_day(dt.replace(month=1, day=1))
 
         if self.unit == PostgresTimePartitionUnit.MONTHS:
-            return self._ensure_datetime(dt.replace(day=1))
+            return self._start_of_day(dt.replace(day=1))
 
         if self.unit == PostgresTimePartitionUnit.WEEKS:
-            return self._ensure_datetime(dt - relativedelta(days=dt.weekday()))
+            return self._start_of_day(dt - relativedelta(days=dt.weekday()))
 
         if self.unit == PostgresTimePartitionUnit.DAYS:
             diff_days = (dt - self.anchor).days
@@ -106,6 +106,10 @@ class PostgresTimePartitionSize:
             return self._ensure_datetime(dt.replace(hour=0))
 
         raise ValueError("Unknown unit")
+
+    @staticmethod
+    def _start_of_day(dt: Union[date, datetime]) -> datetime:
+        return datetime(year=dt.year, month=dt.month, day=dt.day)
 
     @staticmethod
     def _ensure_datetime(dt: Union[date, datetime]) -> datetime:
