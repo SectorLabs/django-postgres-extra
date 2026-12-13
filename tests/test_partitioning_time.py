@@ -57,6 +57,35 @@ def test_partitioning_time_yearly_apply():
     assert table.partitions[2].name == "2021"
 
 
+@pytest.mark.parametrize(
+    "size,start",
+    [
+        (dict(years=1), datetime.datetime(2019, 1, 1)),
+        (dict(months=1), datetime.datetime(2019, 5, 1)),
+        (dict(weeks=1), datetime.datetime(2019, 5, 20)),
+        (dict(days=1), datetime.datetime(2019, 5, 23)),
+    ],
+)
+def test_partitioning_time_starts_at_midnight(size, start):
+    """Tests whether the range of a partition does not depend on the time of
+    the day that the partition is created."""
+
+    config = partition_by_current_time(
+        define_fake_partitioned_model(
+            {"timestamp": models.DateTimeField()}, {"key": ["timestamp"]}
+        ),
+        count=2,
+        **size,
+    )
+
+    with freezegun.freeze_time("2019-5-23 16:45"):
+        first, second = config.strategy.to_create()
+
+    assert first.start_datetime == start
+    assert first.end_datetime == second.start_datetime
+    assert second.start_datetime.hour == 0
+
+
 @pytest.mark.postgres_version(lt=110000)
 def test_partitioning_time_monthly_apply():
     """Tests whether automatically creating new partitions ahead monthly works
